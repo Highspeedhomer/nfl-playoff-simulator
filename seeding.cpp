@@ -208,6 +208,29 @@ struct Standings {
         }
     }
 };
+#ifndef SEEDING_TEST
+using SeedCounts = std::array<int, 8>;
+using LeagueCounts = std::array<SeedCounts, teams>;
+
+struct PairedCounts {
+    std::array<LeagueCounts, 3> outcomes{};
+    PerTeam switches{};
+
+    void add(const std::array<PerTeam, 3> &seeds) {
+        for (int t = 0; t < teams; ++t) {
+            for (int outcome = 0; outcome < 3; ++outcome) {
+                ++outcomes[outcome][t][seeds[outcome][t]];
+            }
+            switches[t] += (seeds[0][t] > 0) != (seeds[2][t] > 0);
+        }
+    }
+};
+
+void print_counts(const SeedCounts &counts) {
+    for (int value : counts) std::cout << value << ' ';
+}
+#endif
+
 }
 
 #ifndef SEEDING_TEST
@@ -216,6 +239,8 @@ int main() {
     int count, target, scenarios, trials;
     uint64_t seed;
     if (!(std::cin >> count >> target >> scenarios >> trials >> seed)) return 1;
+    const bool league_report = target == -1;
+    if (count < 1 || scenarios < 0 || trials < 1 || target < -1 || target >= teams) return 1;
     Schedule schedule;
     for (int i = 0; i < count; ++i) {
         Game game{};
@@ -224,12 +249,18 @@ int main() {
         schedule.add(game);
     }
     Group forced(scenarios);
-    for (int &index : forced) if (!(std::cin >> index)) return 1;
+    for (int &index : forced) {
+        if (!(std::cin >> index) || index < 0 || index >= count ||
+            schedule.games[index].fixed != 2) return 1;
+    }
 
     std::mt19937_64 rng(seed);
     std::vector<int> results(count);
     std::vector<unsigned char> row(36 + scenarios * 4);
     PerTeam lottery;
+    LeagueCounts all_baseline{};
+    std::vector<PairedCounts> all_paired(league_report ? scenarios : 0);
+    int baseline_fallback = 0, paired_fallback = 0;
     for (int trial = 0; trial < trials; ++trial) {
         std::iota(lottery.begin(), lottery.end(), 0);
         std::shuffle(lottery.begin(), lottery.end(), rng);
@@ -256,24 +287,49 @@ int main() {
         row[33] = target_ties;
         row[34] = baseline.unresolved > 0;
         row[35] = 0;
+        if (league_report) {
+            for (int t = 0; t < teams; ++t) ++all_baseline[t][baseline.seeds[t]];
+            baseline_fallback += row[34];
+        }
         for (int j = 0; j < scenarios; ++j) {
             const int index = forced[j], actual = results[index];
+            std::array<PerTeam, 3> scenario_seeds{};
             for (int result = -1; result <= 1; ++result) {
-                int chosen = baseline.seeds[target];
+                const int outcome = result + 1;
+                PerTeam &chosen = scenario_seeds[outcome];
+                chosen = baseline.seeds;
                 if (actual != result) {
                     results[index] = result;
                     Standings counterfactual(schedule, lottery);
                     counterfactual.load(results);
                     counterfactual.rank();
-                    chosen = counterfactual.seeds[target];
+                    chosen = counterfactual.seeds;
                     row[35] |= counterfactual.unresolved > 0;
                     results[index] = actual;
                 }
-                row[36 + j * 4 + result + 1] = chosen;
+                if (!league_report) row[36 + j * 4 + outcome] = chosen[target];
             }
+            if (league_report) all_paired[j].add(scenario_seeds);
             row[39 + j * 4] = actual + 1;
         }
-        std::cout.write(reinterpret_cast<const char *>(row.data()), row.size());
+        if (league_report) {
+            paired_fallback += row[35];
+        } else {
+            std::cout.write(reinterpret_cast<const char *>(row.data()), row.size());
+        }
+    }
+    if (league_report) {
+        std::cout << baseline_fallback << ' ' << paired_fallback << '\n';
+        for (const auto &counts : all_baseline) {
+            print_counts(counts);
+            std::cout << '\n';
+        }
+        for (const auto &game : all_paired) {
+            for (int t = 0; t < teams; ++t) {
+                for (const auto &outcome : game.outcomes) print_counts(outcome[t]);
+                std::cout << game.switches[t] << '\n';
+            }
+        }
     }
     return std::cout ? 0 : 1;
 }

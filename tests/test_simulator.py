@@ -2,11 +2,14 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 
+from dashboard import parse_counts
 from schedule import TEAMS, digest, load_schedule, timestamp, verify_week
 from simulator import ENGINE, backtest, check_seeds, final_result, interval_halfwidth
-from simulator import prepare, preweek, rating_probability, read_snapshot
+from simulator import collect, engine_request, prepare, preweek, rating_probability, read_snapshot
+from simulator import run_engine
 
 
 def fixture(week=14, away_score="", home_score=""):
@@ -93,6 +96,27 @@ class SimulatorTests(unittest.TestCase):
             check_seeds(bytes(32))
         with self.assertRaisesRegex(RuntimeError, "division"):
             check_seeds(bytes([1, 2, 3, 4, 5, 6, 7] + [0] * 9) * 2)
+
+    @unittest.skipUnless(os.environ.get("NFL_TEST_SCHEDULE"), "set NFL_TEST_SCHEDULE to run real-data tests")
+    def test_dashboard_matches_single_team_paired_run(self):
+        path = Path(os.environ["NFL_TEST_SCHEDULE"])
+        games = load_schedule(path, [2025])[2025]
+        _, states = preweek(games, 17)
+        guide = [i for i, game in enumerate(games)
+                 if game["week"] == 17 and game["away_team"] == "SEA"]
+        self.assertEqual(len(guide), 1)
+        probabilities = [.5] * len(games)
+        request = engine_request(games, states, probabilities, -1, guide, 100, 2026)
+        output = subprocess.run([str(ENGINE)], input=request, stdout=subprocess.PIPE, check=True).stdout
+        baseline, paired, _ = parse_counts(output, len(guide), 100)
+        single = run_engine(ENGINE, games, states, probabilities, "SEA", guide, 100, 2026)
+        odds, _, outcomes, gaps, _, _ = collect(single, guide, 100, "SEA")
+        for aggregate, counts in zip(baseline, odds):
+            self.assertEqual(aggregate, tuple(counts[seed] for seed in range(8)))
+        team = TEAMS.index("SEA")
+        self.assertEqual(paired[0][1][team], tuple(gaps[0]))
+        for aggregate, counts in zip(paired[0][0][team], outcomes[0]):
+            self.assertEqual(aggregate, tuple(counts[seed] for seed in range(8)))
 
     @unittest.skipUnless(os.environ.get("NFL_TEST_SCHEDULE"), "set NFL_TEST_SCHEDULE to run real-data tests")
     def test_historical_seeds_and_schedule(self):

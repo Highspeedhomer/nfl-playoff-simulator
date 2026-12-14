@@ -115,15 +115,19 @@ def read_snapshot(path, schedule_csv, games, season):
     return cutoff, states, manifest
 
 
-def run_engine(engine, games, states, probabilities, target, guide, n, seed):
-    starts = [f"{len(games)} {TEAMS.index(target)} {len(guide)} {n} {seed}"]
+def engine_request(games, states, probabilities, target_index, guide, n, seed):
+    starts = [f"{len(games)} {target_index} {len(guide)} {n} {seed}"]
     for g, p in zip(games, probabilities):
         home, away = TEAMS.index(g["home_team"]), TEAMS.index(g["away_team"])
         outcome = final_result(states[g["game_id"]]["scores"])
         starts.append(f"{home} {away} {outcome} {p:.17g}")
     starts.append(" ".join(map(str, guide)))
-    data = subprocess.run([str(engine)], input="\n".join(starts).encode(),
-                          stdout=subprocess.PIPE, check=True).stdout
+    return "\n".join(starts).encode()
+
+
+def run_engine(engine, games, states, probabilities, target, guide, n, seed):
+    request = engine_request(games, states, probabilities, TEAMS.index(target), guide, n, seed)
+    data = subprocess.run([str(engine)], input=request, stdout=subprocess.PIPE, check=True).stdout
     width = 36 + 4 * len(guide)
     if len(data) != width * n:
         raise RuntimeError("Engine returned an unexpected result length")

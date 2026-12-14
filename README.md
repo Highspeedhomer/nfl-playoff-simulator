@@ -27,6 +27,19 @@ A game in progress retains its full-game pregame probability. Its partial score 
 
 For a historical pre-week reconstruction, replace `--snapshot ...` with `--preweek 14` (the older option spelling `--week 14` also works). The cutoff is one second before that week’s first kickoff in the supplied schedule. The replay admits only prior-week finals and models every game in the selected week and thereafter. A reconstructed snapshot reflects the archived schedule you supply, which may include later flexing or schedule revisions. Use a contemporaneous capture for an exact midweek replay.
 
+## Interactive dashboard
+
+Generate a standalone HTML file from a verified snapshot.
+
+```sh
+.venv/bin/python dashboard.py --season 2026 --schedule-csv "$snapshot/games.csv" \
+  --snapshot "$snapshot/snapshot.json" --seed 2026 --sims 100000 \
+  --out outputs/playoff_dashboard.html
+open outputs/playoff_dashboard.html
+```
+
+The dashboard opens directly in a browser and works offline. Select any of the 32 teams and any week with unsettled games in the snapshot. It shows baseline playoff, division, and seed odds, plus each game's rooting pick and the selected team's playoff or division odds after an away win, tie, or home win. Game odds are modeled at the displayed cutoff. Capture a fresh snapshot and rerun the command to update them.
+
 ## Outputs
 
 - `rooting_guide.md` gives Pacific kickoff times, the target’s baseline odds and final-record distribution, and the playoff impact of each game outcome.

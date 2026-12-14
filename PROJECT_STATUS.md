@@ -1,5 +1,12 @@
 # Project status
 
+## Interactive dashboard
+
+- Added `outputs/playoff_dashboard.html`, a standalone offline dashboard with team and week selectors, a seed distribution, conditional playoff and division odds, and a rooting-picks filter. The initial artifact uses the validated December 13, 7:54 p.m. PST snapshot and covers all 32 teams and all 66 unsettled games in Weeks 14–18.
+- The engine now aggregates all-team paired scenario counts in one pass. With 100,000 trials and seed 2026, it took 52.31 seconds wall time to generate the league-wide counts. The new baseline matched the previous 32-team CSV exactly, and all 18 previously published Seahawks scenarios matched on conditional playoff and division odds, gaps, margins, and picks.
+- Nine Python tests and the native seeding tests passed. Chrome verified the team selector, week selector, game filter, outcome metric switch, and the 390-pixel mobile layout. Dashboard generation is documented in [README.md](README.md).
+- Weeks are selectable when the archived snapshot includes unsettled games. Completed games contribute to the baseline standings. A new verified capture and HTML export update the dashboard.
+
 ## December 13, 2026
 
 V1 now captures an NFL-verified schedule, validates it, replays archived cutoffs, and generates a team-selectable rooting guide. The import arrived as an extracted archive, so local Git tracking was initialized in this directory.
