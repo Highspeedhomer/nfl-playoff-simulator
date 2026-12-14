@@ -1,0 +1,30 @@
+# Project status
+
+## December 13, 2026
+
+V1 now captures an NFL-verified schedule, validates it, replays archived cutoffs, and generates a team-selectable rooting guide. The import arrived as an extracted archive, so local Git tracking was initialized in this directory.
+
+- **Environment.** Verified macOS arm64 with Python 3.9.6 in `.venv` and Apple Clang 21.0.0. The current implementation has zero third-party Python dependencies. The sandbox initially blocked DNS for public feed downloads. The authorized network calls completed the capture.
+- **Integration.** Replaced the provisional R bridge with a C++17 seeding engine and kept data ingestion, Elo, orchestration, and reporting in Python. Reviewed the upstream `nfl_standings()` contract and official NFL procedures. The shipped bridge’s call matches upstream source, but R and an installed `nflseedR` were absent, so no installed-package API check was performed. The production path uses the verified native engine. [nflseedR upstream source](https://github.com/nflverse/nflseedR/blob/master/R/standings.R) · [Official NFL tiebreaking procedures](https://www.nfl.com/standings/tie-breaking-procedures)
+- **Validation.** Eight Python tests and the native seeding unit tests passed. The historical backtest matched all 70 playoff seeds from 2021–2025 with no random fallback in those five historical standings. The 2022 Buffalo–Cincinnati cancellation leaves both teams with 16 games and is handled by exact percentage comparisons. Historical fixtures came from the independent postseason seed tables. [2021 seeds](https://en.wikipedia.org/wiki/2021%E2%80%9322_NFL_playoffs#Participants) · [2022 seeds](https://en.wikipedia.org/wiki/2022%E2%80%9323_NFL_playoffs#Participants) · [2023 seeds](https://en.wikipedia.org/wiki/2023%E2%80%9324_NFL_playoffs#Participants) · [2024 seeds](https://en.wikipedia.org/wiki/2024%E2%80%9325_NFL_playoffs#Participants) · [2025 seeds](https://en.wikipedia.org/wiki/2025%E2%80%9326_NFL_playoffs#Participants)
+- **First real run.** A 1,000-season smoke test passed in 0.23 seconds. The 100,000-season run used seed 2026 and took 16.51 seconds inside the simulator, or 16.58 seconds wall time. The last refresh captured December 13 at 7:54:48 p.m. PST and fixed 206 league finals. Seattle was 8–5 after its 38–10 win over the Giants. Buffalo at Green Bay was still in progress. The model simulated it using pregame probabilities, including it alongside the 65 other unsettled games. [NFL Week 14 scoreboard](https://www.nfl.com/schedules/2026/by-week/week-14)
+- **Projection.** Seattle reached the playoffs in 55.00% of baseline trials and won the division in 0 of 100,000 trials. Seed probabilities were 2.05% at No. 5, 12.23% at No. 6, and 40.72% at No. 7. The expected final record was 10.19 wins, 6.80 losses, and 0.01 ties. All per-trial conference and division invariants passed. Verified league and seed totals across all 32 teams, plus all 18 guide rows and their three outcome distributions. The random fallback appeared in 0 baseline trials and 72 trials with at least one forced outcome.
+- **Artifacts.** The guide and four CSVs are in `outputs/2026-12-13-SEA/`. The run manifest is `outputs/2026-12-13-SEA/run.json`. The source CSV, raw NFL pages, and verified snapshot are in `data/raw/2026-12-13-final-check/`. Generated data, artifacts, and the environment are ignored by Git.
+
+## Reproduce the run
+
+```sh
+.venv/bin/python simulator.py --season 2026 \
+  --schedule-csv data/raw/2026-12-13-final-check/games.csv \
+  --snapshot data/raw/2026-12-13-final-check/snapshot.json \
+  --team SEA --seed 2026 --sims 100000 --out outputs/2026-12-13-SEA
+```
+
+Setup and validation commands are in [README.md](README.md). A separate 50-trial Dallas replay verified the non-SEA CLI path and the historical pre-week cutoff.
+
+## Known limits and next work
+
+- Elo parameters still need out-of-sample calibration. Historical bracket agreement validates seeding on those actual outcomes. Forecast accuracy needs a separate backtest.
+- The game-result model applies tiebreaks through strength of schedule. Point and touchdown rules require additional inputs and validation. Seeded fallback prevents exact clinching claims.
+- A captured cutoff preserves the game states observed during the short fetch window. For past midweek cutoffs, an archived capture is required. Historical pre-week reconstruction uses the schedule supplied and cannot recover earlier flex decisions or reconstruct pre-cancellation 2022 scenarios.
+- Next is the rolling 2021–2025 Brier score, log loss, and reliability evaluation against a simple baseline. Compare results from a fresh capture after the remaining official Week 14 finals arrive. Weekly automation is still future work.
