@@ -1,8 +1,14 @@
 # Project status
 
+## Public dashboard and hosted refresh
+
+- Published the neutral dashboard to [GitHub Pages](https://highspeedhomer.github.io/nfl-playoff-simulator/) and pushed the source to the [public GitHub repository](https://github.com/Highspeedhomer/nfl-playoff-simulator). The palette uses charcoal, ivory, and stone, with color reserved for outcome changes and status cues.
+- GitHub Actions runs the refresh at 8:07 a.m. Pacific every Tuesday and on changes to the dashboard or model. It publishes only the validated HTML and retains the last successful deployment when a run fails or the season is paused. The workflow runs on GitHub-hosted workers with the Mac off. The earlier local Codex schedule is paused.
+- The first [hosted deployment](https://github.com/Highspeedhomer/nfl-playoff-simulator/actions/runs/49211049897) passed for 32 teams and 66 unsettled games with 100,000 simulations at the December 13, 2026, 8:16 p.m. Pacific cutoff. The public HTTPS page returned the expected output and neutral CSS. GitHub can disable public scheduled workflows after 60 days of inactivity, so an offseason restart may be required. [GitHub scheduling behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
 ## Weekly dashboard refresh
 
-- Activated the local Codex automation **Weekly NFL playoff dashboard refresh** for Tuesdays at 8:00 a.m. Pacific. Its first scheduled run is December 15, 2026. It continues for future seasons and leaves the final dashboard in place during the offseason.
+- Initially activated the local Codex automation **Weekly NFL playoff dashboard refresh** for Tuesdays at 8:00 a.m. Pacific. Its first scheduled run is December 15, 2026. It continues for future seasons and leaves the final dashboard in place during the offseason.
 - `.venv/bin/python refresh_dashboard.py` captures the public feeds, verifies the snapshot, and reruns 100,000 seasons for all 32 teams. It serializes refreshes, preserves the last valid HTML on a validation failure, and records source and output checksums. The automation runs on this Mac and needs internet access.
 - The first on-demand refresh succeeded on December 13 at 8:10:37 p.m. PST with 206 confirmed finals and 66 unsettled games. Verified the published HTML checksum, embedded cutoff, 32 teams, and all 18 compressed source pages against the capture manifest. All 12 Python tests passed, including preserving the prior HTML when simulation validation fails and pausing after the regular season.
 
