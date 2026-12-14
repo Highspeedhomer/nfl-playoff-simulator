@@ -1,0 +1,71 @@
+name: Publish playoff dashboard
+
+on:
+  schedule:
+    - cron: '7 8 * * 2'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/dashboard.yml'
+      - 'dashboard.py'
+      - 'dashboard_template.html'
+      - 'refresh_dashboard.py'
+      - 'schedule.py'
+      - 'seeding.cpp'
+      - 'simulator.py'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playoff-dashboard
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      ready: ${{ steps.site.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify NFL results and build the dashboard
+        run: python3 refresh_dashboard.py || python3 refresh_dashboard.py
+      - name: Validate the refreshed dashboard
+        id: site
+        shell: bash
+        run: |
+          if [ ! -f outputs/playoff_dashboard.html ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          export NFL_TEST_SCHEDULE
+          NFL_TEST_SCHEDULE=$(python3 -c 'import json; from pathlib import Path; print(Path(json.loads(Path("outputs/dashboard_refresh.json").read_text())["snapshot"]).with_name("games.csv"))')
+          python3 -m unittest discover -s tests -v
+          mkdir -p outputs/pages
+          cp outputs/playoff_dashboard.html outputs/pages/index.html
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.site.outputs.ready == 'true'
+        with:
+          path: outputs/pages
+  deploy:
+    if: needs.build.outputs.ready == 'true'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish dashboard
+        id: publish
+        uses: actions/deploy-pages@v4

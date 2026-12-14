@@ -40,17 +40,19 @@ open outputs/playoff_dashboard.html
 
 The dashboard opens directly in a browser and works offline. Select any of the 32 teams and any week with unsettled games in the snapshot. It shows baseline playoff, division, and seed odds, plus each game's rooting pick and the selected team's playoff or division odds after an away win, tie, or home win. Game odds are modeled at the displayed cutoff. Capture a fresh snapshot and rerun the command to update them.
 
-## Weekly refresh
+## Hosted dashboard
 
-The local Codex automation **Weekly NFL playoff dashboard refresh** runs Tuesdays at 8:00 a.m. Pacific, after the usual Monday night games. The same command also runs on demand.
+The [GitHub Pages dashboard](https://highspeedhomer.github.io/nfl-playoff-simulator/) updates Tuesdays at 8:07 a.m. Pacific on GitHub-hosted runners. It also rebuilds when the dashboard or simulation code changes on `main`. Run **Publish playoff dashboard** from the repository’s Actions tab for an on-demand update.
+
+The workflow captures public NFL results, validates the schedule and seeds, and publishes the static HTML only after verification. Offseason runs leave the last regular-season dashboard online. After 60 days without repository activity, GitHub may disable scheduled workflows on public repositories. If that happens during the offseason, enable the workflow from the Actions tab before the next season. [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+## Local refresh
 
 ```sh
 .venv/bin/python refresh_dashboard.py
 ```
 
-The job requires this Mac, the local Codex scheduler, and internet access to NFL.com and nflverse. It keeps using the same `outputs/playoff_dashboard.html` path. Reload an already-open browser tab to read the current file. Each successful refresh archives the source snapshot and records its cutoff and dashboard checksum in `outputs/dashboard_refresh.json`. The HTML changes only after the new scores and simulation outputs pass validation.
-
-After all regular-season games are confirmed, the job keeps the final dashboard through the offseason. It switches to the new season in September. Successful runs and offseason pauses are silent. Failed refreshes are surfaced by the local schedule.
+The local command replaces `outputs/playoff_dashboard.html` only after validation and records the source snapshot and dashboard checksum in `outputs/dashboard_refresh.json`. Reload an already-open local tab to see the result. The hosted site updates independently.
 
 ## Outputs
 
