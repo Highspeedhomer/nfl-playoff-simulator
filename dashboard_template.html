@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NFL Playoff Simulator · Rooting Guide</title>
+<link rel="canonical" href="https://highspeedhomer.github.io/nfl-playoff-simulator/">
 <style>
 :root {
   color-scheme: light;
@@ -67,6 +68,12 @@ select { width: 100%; min-height: 42px; max-width: 100%; padding: .48rem 2rem .4
 .control-group { display: flex; gap: 8px; align-items: end; }
 .control-group .select-field { min-width: 0; }
 .control-group select { min-height: 39px; font-size: .82rem; }
+.share-button { min-width: 72px; min-height: 39px; padding: .43rem .62rem; border: 1px solid #a5a69e; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; font-size: .82rem; font-weight: 650; }
+.share-button:hover { background: var(--raised); }
+.share-fallback { margin-top: 13px; }
+.share-fallback label, .week-notice { color: var(--muted); font-size: .83rem; }
+.share-fallback input { display: block; width: min(100%, 510px); margin-top: 5px; padding: .48rem .6rem; color: var(--text); background: var(--panel); border: 1px solid #a5a69e; border-radius: 8px; font: inherit; }
+.week-notice:not([hidden]) { margin-top: 13px; }
 .week-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 23px 0 11px; }
 .count { color: var(--muted); font-size: .82rem; flex: none; }
 .games { display: grid; gap: 9px; }
@@ -122,7 +129,7 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
   .masthead .wrap { min-height: 53px; }
   .brand { font-size: .89rem; gap: .25rem; }
   .snapshot { font-size: .72rem; }
-  .control-group { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .control-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; width: 100%; }
   .outcome-value { font-size: .88rem; }
 }
 </style>
@@ -157,8 +164,15 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
       <div class="control-group">
         <div class="select-field"><label for="metric">Outcome odds</label><select id="metric"><option value="playoff">Playoff</option><option value="division">Division</option></select></div>
         <div class="select-field"><label for="filter">Show games</label><select id="filter"><option value="all">All games</option><option value="picks">Rooting picks</option></select></div>
+        <button class="share-button" type="button" id="share">Share</button>
       </div>
     </div>
+    <p class="sr-only" id="share-status" role="status"></p>
+    <div class="share-fallback" id="share-fallback" hidden>
+      <label for="share-url">Copy this link to share the guide</label>
+      <input id="share-url" type="url" readonly>
+    </div>
+    <p id="week-notice" class="week-notice" hidden></p>
     <div class="week-heading"><h2 id="week-heading">Weekly rooting guide</h2><p class="count" id="game-count"></p></div>
     <p class="sr-only" id="announcement" role="status"></p>
     <div class="games" id="games"></div>
@@ -209,7 +223,10 @@ for (const [id, game] of Object.entries(data.games)) {
   byWeek.get(game.week).push([id, game]);
 }
 const weeks = [...byWeek.keys()].sort((a, b) => a - b);
-let selectedWeek = weeks[0];
+const params = new URLSearchParams(window.location.search);
+const requestedTeam = params.get("team")?.toUpperCase();
+const requestedWeek = Number(params.get("week"));
+let selectedWeek = weeks.includes(requestedWeek) ? requestedWeek : weeks[0];
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -286,6 +303,29 @@ function gameRow(game, impact, baseline, metric, scale) {
   return row;
 }
 
+function resetShare() {
+  el("share").textContent = "Share";
+  el("share-status").textContent = "";
+  el("share-fallback").hidden = true;
+}
+
+async function shareGuide() {
+  const url = new URL(document.querySelector('link[rel="canonical"]').href);
+  url.searchParams.set("team", el("team").value);
+  if (selectedWeek) url.searchParams.set("week", selectedWeek);
+  resetShare();
+  try {
+    await navigator.clipboard.writeText(url.href);
+    el("share").textContent = "Copied";
+    el("share-status").textContent = "Rooting guide link copied.";
+  } catch {
+    el("share-url").value = url.href;
+    el("share-fallback").hidden = false;
+    el("share-url").focus();
+    el("share-url").select();
+  }
+}
+
 function renderWeek() {
   const team = el("team").value;
   const profile = data.teams[team];
@@ -327,14 +367,29 @@ for (const week of weeks) {
   const button = node("button", `Week ${week}`);
   button.type = "button";
   button.dataset.week = week;
-  button.addEventListener("click", () => { selectedWeek = week; renderWeek(); });
+  button.addEventListener("click", () => {
+    selectedWeek = week;
+    el("week-notice").hidden = true;
+    resetShare();
+    renderWeek();
+  });
   el("week-buttons").append(button);
 }
-el("team").value = "SEA";
+el("team").value = Object.hasOwn(data.teams, requestedTeam) ? requestedTeam : "SEA";
+if (selectedWeek && requestedWeek >= 1 && requestedWeek <= 18 &&
+    Number.isInteger(requestedWeek) && requestedWeek !== selectedWeek) {
+  el("week-notice").textContent = `Week ${requestedWeek} has no unsettled games in this snapshot. Showing Week ${selectedWeek}.`;
+  el("week-notice").hidden = false;
+}
 el("snapshot").textContent = `Snapshot · ${pacific.format(snapshot)}`;
 el("snapshot").title = snapshot.toISOString();
 el("methods").textContent = `${number.format(data.trials)} paired trials per game outcome. A rooting pick requires the approximate 95% lower bound on the playoff gap to reach ${data.rooting_threshold.toFixed(2)} percentage points. Model ${data.model} · seed ${data.seed}.`;
-el("team").addEventListener("change", () => { renderSummary(el("team").value, data.teams[el("team").value]); renderWeek(); });
+el("team").addEventListener("change", () => {
+  resetShare();
+  renderSummary(el("team").value, data.teams[el("team").value]);
+  renderWeek();
+});
+el("share").addEventListener("click", shareGuide);
 el("metric").addEventListener("change", renderWeek);
 el("filter").addEventListener("change", renderWeek);
 renderSummary(el("team").value, data.teams[el("team").value]);

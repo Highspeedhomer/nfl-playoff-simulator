@@ -1,5 +1,10 @@
 # Project status
 
+## Shareable rooting guides
+
+- Added **Share** to copy a public dashboard link carrying only the selected team and week. The receiver opens the same selection if that week still has unsettled games. A completed week opens the earliest available week with an explanatory notice.
+- Tested link loading, team and week changes, clipboard success and rejection, invalid team fallback, and layout at 390 pixels in Chrome. A local HTML copy also generates the public URL, so share links stay usable outside this Mac.
+
 ## Public dashboard and hosted refresh
 
 - Published the neutral dashboard to [GitHub Pages](https://highspeedhomer.github.io/nfl-playoff-simulator/) and pushed the source to the [public GitHub repository](https://github.com/Highspeedhomer/nfl-playoff-simulator). The palette uses charcoal, ivory, and stone, with color reserved for outcome changes and status cues.

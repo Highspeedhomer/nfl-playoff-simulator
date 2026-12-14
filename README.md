@@ -42,7 +42,7 @@ The dashboard opens directly in a browser and works offline. Select any of the 3
 
 ## Hosted dashboard
 
-The [GitHub Pages dashboard](https://highspeedhomer.github.io/nfl-playoff-simulator/) updates Tuesdays at 8:07 a.m. Pacific on GitHub-hosted runners. It also rebuilds when the dashboard or simulation code changes on `main`. Run **Publish playoff dashboard** from the repository’s Actions tab for an on-demand update.
+The [GitHub Pages dashboard](https://highspeedhomer.github.io/nfl-playoff-simulator/) updates Tuesdays at 8:07 a.m. Pacific on GitHub-hosted runners. It also rebuilds when the dashboard or simulation code changes on `main`. Run **Publish playoff dashboard** from the repository’s Actions tab for an on-demand update. Choose a team and week and select **Share** to copy a direct link. Completed weeks fall back to the first week with unsettled games.
 
 The workflow captures public NFL results, validates the schedule and seeds, and publishes the static HTML only after verification. Offseason runs leave the last regular-season dashboard online. After 60 days without repository activity, GitHub may disable scheduled workflows on public repositories. If that happens during the offseason, enable the workflow from the Actions tab before the next season. [GitHub schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
