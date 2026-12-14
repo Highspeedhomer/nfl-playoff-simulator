@@ -103,6 +103,19 @@ def write_dashboard(path, data):
     path.write_text(template.replace(marker, payload), encoding="utf-8")
 
 
+def build_dashboard(season, schedule_csv, snapshot, engine, trials, seed):
+    league = load_schedule(schedule_csv, range(season - 5, season + 1))
+    games = league[season]
+    cutoff, states, _ = read_snapshot(snapshot, schedule_csv, games, season)
+    probabilities = prepare(league, season, states)
+    guide = [i for i, game in enumerate(games) if states[game["game_id"]]["status"] != "final"]
+    request = engine_request(games, states, probabilities, -1, guide, trials, seed)
+    output = subprocess.run([str(engine.resolve())], input=request,
+                            stdout=subprocess.PIPE, check=True).stdout
+    return generate_data(season, cutoff, games, states, probabilities,
+                         guide, output, trials, seed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--season", type=int, required=True)
@@ -117,19 +130,11 @@ def main():
         parser.error("Use a positive int32 trial count and a uint64 seed")
     if not args.engine.is_file():
         parser.error("Build the seeding engine first. See README.md.")
-    league = load_schedule(args.schedule_csv, range(args.season - 5, args.season + 1))
-    games = league[args.season]
-    cutoff, states, _ = read_snapshot(args.snapshot, args.schedule_csv, games, args.season)
-    probabilities = prepare(league, args.season, states)
-    guide = [i for i, game in enumerate(games) if states[game["game_id"]]["status"] != "final"]
-    request = engine_request(games, states, probabilities, -1, guide, args.sims, args.seed)
-    output = subprocess.run([str(args.engine.resolve())], input=request,
-                            stdout=subprocess.PIPE, check=True).stdout
-    data = generate_data(args.season, cutoff, games, states, probabilities,
-                         guide, output, args.sims, args.seed)
+    data = build_dashboard(args.season, args.schedule_csv, args.snapshot,
+                           args.engine, args.sims, args.seed)
     write_dashboard(args.out, data)
     print(f"Wrote {args.out} ({len(data['teams'])} teams, {len(data['games'])} games, "
-          f"{args.sims:,} trials, cutoff {cutoff.isoformat()})")
+          f"{args.sims:,} trials, cutoff {data['cutoff']})")
 
 
 if __name__ == "__main__":

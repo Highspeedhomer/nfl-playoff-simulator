@@ -1,5 +1,11 @@
 # Project status
 
+## Weekly dashboard refresh
+
+- Activated the local Codex automation **Weekly NFL playoff dashboard refresh** for Tuesdays at 8:00 a.m. Pacific. Its first scheduled run is December 15, 2026. It continues for future seasons and leaves the final dashboard in place during the offseason.
+- `.venv/bin/python refresh_dashboard.py` captures the public feeds, verifies the snapshot, and reruns 100,000 seasons for all 32 teams. It serializes refreshes, preserves the last valid HTML on a validation failure, and records source and output checksums. The automation runs on this Mac and needs internet access.
+- The first on-demand refresh succeeded on December 13 at 8:10:37 p.m. PST with 206 confirmed finals and 66 unsettled games. Verified the published HTML checksum, embedded cutoff, 32 teams, and all 18 compressed source pages against the capture manifest. All 12 Python tests passed, including preserving the prior HTML when simulation validation fails and pausing after the regular season.
+
 ## Interactive dashboard
 
 - Added `outputs/playoff_dashboard.html`, a standalone offline dashboard with team and week selectors, a seed distribution, conditional playoff and division odds, and a rooting-picks filter. The initial artifact uses the validated December 13, 7:54 p.m. PST snapshot and covers all 32 teams and all 66 unsettled games in Weeks 14–18.
@@ -34,4 +40,4 @@ Setup and validation commands are in [README.md](README.md). A separate 50-trial
 - Elo parameters still need out-of-sample calibration. Historical bracket agreement validates seeding on those actual outcomes. Forecast accuracy needs a separate backtest.
 - The game-result model applies tiebreaks through strength of schedule. Point and touchdown rules require additional inputs and validation. Seeded fallback prevents exact clinching claims.
 - A captured cutoff preserves the game states observed during the short fetch window. For past midweek cutoffs, an archived capture is required. Historical pre-week reconstruction uses the schedule supplied and cannot recover earlier flex decisions or reconstruct pre-cancellation 2022 scenarios.
-- Next is the rolling 2021–2025 Brier score, log loss, and reliability evaluation against a simple baseline. Compare results from a fresh capture after the remaining official Week 14 finals arrive. Weekly automation is still future work.
+- Next is the rolling 2021–2025 Brier score, log loss, and reliability evaluation against a simple baseline. Compare results from a fresh capture after the remaining official Week 14 finals arrive.

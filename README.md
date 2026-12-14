@@ -40,6 +40,18 @@ open outputs/playoff_dashboard.html
 
 The dashboard opens directly in a browser and works offline. Select any of the 32 teams and any week with unsettled games in the snapshot. It shows baseline playoff, division, and seed odds, plus each game's rooting pick and the selected team's playoff or division odds after an away win, tie, or home win. Game odds are modeled at the displayed cutoff. Capture a fresh snapshot and rerun the command to update them.
 
+## Weekly refresh
+
+The local Codex automation **Weekly NFL playoff dashboard refresh** runs Tuesdays at 8:00 a.m. Pacific, after the usual Monday night games. The same command also runs on demand.
+
+```sh
+.venv/bin/python refresh_dashboard.py
+```
+
+The job requires this Mac, the local Codex scheduler, and internet access to NFL.com and nflverse. It keeps using the same `outputs/playoff_dashboard.html` path. Reload an already-open browser tab to read the current file. Each successful refresh archives the source snapshot and records its cutoff and dashboard checksum in `outputs/dashboard_refresh.json`. The HTML changes only after the new scores and simulation outputs pass validation.
+
+After all regular-season games are confirmed, the job keeps the final dashboard through the offseason. It switches to the new season in September. Successful runs and offseason pauses are silent. Failed refreshes are surfaced by the local schedule.
+
 ## Outputs
 
 - `rooting_guide.md` gives Pacific kickoff times, the target’s baseline odds and final-record distribution, and the playoff impact of each game outcome.
