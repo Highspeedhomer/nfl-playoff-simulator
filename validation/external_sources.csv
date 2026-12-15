@@ -1,0 +1,16 @@
+provider,observation,value,source_time,coverage,verification,source
+PFN,Seattle playoff probability,74%,2026-12-14 00:17 ET,through Sunday night,primary team page,https://www.profootballnetwork.com/nfl-hq/playoff-scenarios/seattle-seahawks
+PFN,Seattle pregame playoff probability,50.6%,2026-12-13 16:38 ET,before Seattle and San Francisco finals,primary editorial report of FPM output,https://www.profootballnetwork.com/seahawks-playoff-scenarios-week-14-2026/
+PFN,Seattle playoff probability given a win over Giants,59.0%,2026-12-13 16:38 ET,conditional before Seattle and San Francisco finals,primary editorial report of FPM output,https://www.profootballnetwork.com/seahawks-playoff-scenarios-week-14-2026/
+PFN,Seattle win inputs Weeks 15 to 18,78.4% / 58.4% / 60.2% / 50.9%,2026-12-13 16:38 ET,before Seattle and San Francisco finals,primary matchup table,https://www.profootballnetwork.com/seahawks-playoff-scenarios-week-14-2026/
+PFN,Rams win inputs Weeks 15 and 17,72.5% / 57.6%,2026-12-13 16:38 ET,before Seattle and San Francisco finals,primary matchup table,https://www.profootballnetwork.com/nfc-wild-card-playoff-scenarios-week-14-2026/
+The Athletic,Seattle playoff probability,72%,2026-12-13 22:21 (article update as displayed),all three focal finals,secondary reporting primary inaccessible,https://sports.mynorthwest.com/nfl/seattle-seahawks/where-seattle-seahawks-playoff-chances-stand-after-rout-help-elsewhere
+NFL Next Gen Stats,Seattle playoff probability,70%,observed 2026-12-14 (no publish time),all three focal finals and PIT-JAX pending,primary playoff picture,https://www.nfl.com/standings/playoff-picture?mm-view=app
+NFL Next Gen Stats,Seattle playoff probability,68%,observed 2026-12-14 (no publish time),Seattle win confirmed other finals not exposed,primary team trends,https://www.nfl.com/stats/ngs/trends/teams/seattle-seahawks
+A to Z Sports,Seattle playoff probability,68%,updated 2026-12-14 (no clock time),8-5 and article cites Sunday results; generic site footer disagrees,primary team card,https://atozsports.com/nfl-playoff-predictor/teams/seahawks/
+A to Z Sports,Seattle at Philadelphia win probability,79%,updated 2026-12-14 (no clock time),article widget at 8-5,primary article widget,https://atozsports.com/nfl/seattle-seahawks-news/seahawks-playoff-picture-odds-week-14/
+A to Z Sports,Seattle playoff probability,63%,article Dec 14 (no model time),article prose differs from dynamic team card,primary article prose,https://atozsports.com/nfl/seattle-seahawks-news/seahawks-playoff-picture-odds-week-14/
+KOOGA,Seattle playoff probability,73%,updated 2026-12-14 (no clock time),207 finals and 65 remaining,primary opened page differs from search snippet,https://www.koogaprops.com/nfl-playoff-picture
+In The Playoffs,Seattle playoff probability,,observed 2026-12-14,visible records too early,Week 14 value unverified,https://intheplayoffs.com/nfl
+Silver Bulletin ELWAY,Seattle playoff probability,,observed 2026-12-14,forecast number unavailable in accessible release,Week 14 value unverified,https://www.natesilver.net/p/2026-elway-nfl-ratings-projections-playoff-odds
+NFL,BUF at GB final,40-37,2026-12-14 22:25:14.735791 UTC (capture),Week 14 Sunday night,archived official game card,https://www.nfl.com/schedules/2026/by-week/week-14

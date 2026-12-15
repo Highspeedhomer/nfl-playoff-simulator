@@ -1,0 +1,13 @@
+per-season playoff Brier
+2021 prod 0.1572  prod_s60 0.1550  tuned 0.1653  tuned_s60 0.1615  tuned_s85 0.1594  coin 0.1546
+2022 prod 0.1430  prod_s60 0.1416  tuned 0.1273  tuned_s60 0.1268  tuned_s85 0.1275  coin 0.1405
+2023 prod 0.1467  prod_s60 0.1475  tuned 0.1514  tuned_s60 0.1508  tuned_s85 0.1504  coin 0.1604
+2024 prod 0.1076  prod_s60 0.1095  tuned 0.1052  tuned_s60 0.1056  tuned_s85 0.1063  coin 0.1180
+2025 prod 0.1630  prod_s60 0.1573  tuned 0.1626  tuned_s60 0.1565  tuned_s85 0.1532  coin 0.1347
+tuned_s85 - prod: -0.0041  95% CI [-0.0093, +0.0007]  (team-season blocks, n=160)
+tuned_s60 - prod: -0.0033  95% CI [-0.0082, +0.0017]  (team-season blocks, n=160)
+prod_s60 - prod: -0.0013  95% CI [-0.0033, +0.0005]  (team-season blocks, n=160)
+tuned_s60 - coin: -0.0014  95% CI [-0.0121, +0.0098]  (team-season blocks, n=160)
+current: tuned margin Elo + sigma 60: SEA 69.58% ±0.29pp, E[W] 10.51
+current: tuned margin Elo + sigma 85: SEA 68.07% ±0.29pp, E[W] 10.49
+current: tuned margin Elo + sigma 60 + current lines: SEA 71.02% ±0.28pp, E[W] 10.58

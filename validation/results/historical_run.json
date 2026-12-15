@@ -1,0 +1,12 @@
+{
+  "seasons": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "archive_csv_sha256": "6d3bfdacb227584aaabc7f78b8997be32971c5798572695e01bd48adf09bbe51",
+  "history_trials": 4000,
+  "seeding_sha256": "9502a86844b91746933988604dc802a5a240a413027f9378247988b5df6c3188"
+}

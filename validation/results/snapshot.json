@@ -1,0 +1,21 @@
+{
+  "archive_cutoff": "2026-12-14T03:54:48.799866+00:00",
+  "archive_csv_sha256": "6d3bfdacb227584aaabc7f78b8997be32971c5798572695e01bd48adf09bbe51",
+  "archive_manifest_sha256": "a0bd41c99fc9379bfbd5537adfb90f04361608dd88f432b92088dccf4da9e917",
+  "seeding_sha256": "9502a86844b91746933988604dc802a5a240a413027f9378247988b5df6c3188",
+  "reconstructed_score": {
+    "2026_14_BUF_GB": [
+      40,
+      37
+    ]
+  },
+  "fresh": {
+    "cutoff": "2026-12-14T22:25:15.144877+00:00",
+    "score_changes": [],
+    "csv_sha256": "7f72211a2a367edb1aaa22d7cc3f7300f58d4275354ca79f1ff5364cf7ad9af9",
+    "manifest_sha256": "fca24ed1c0ea01e12d8a470cd30688606e0470862ee5fd23e22235f2b857826e",
+    "playoff": 0.60526,
+    "final_count": 207
+  },
+  "seed": 2026
+}

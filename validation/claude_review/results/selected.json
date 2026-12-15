@@ -1,0 +1,5 @@
+{
+  "spread_scale": 25.8,
+  "best_elo": "elo k20 h48 c0.5 movTrue",
+  "best_market": "market d0.9 p0.1 r0.5"
+}
