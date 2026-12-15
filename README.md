@@ -74,7 +74,15 @@ The completed-season backtest uses regular-season outcomes and independently rec
 
 ## Model
 
-Elo trains on the five prior regular seasons and confirmed games in the target season. It uses K=20, 48 Elo points for home field at non-neutral venues, and 33% offseason regression toward 1500. Ratings are fixed within a run. A future game has a 0.3% tie rate and Elo supplies the win split among the remaining 99.7%. League-wide outcomes are independent conditional on the current ratings.
+Elo trains on the five prior regular seasons and confirmed games in the target season. It uses K=20, 48 Elo points for home field at non-neutral venues, and 33% offseason regression toward 1500. Ratings are fixed within a run.
+
+### Starting quarterbacks
+
+A team starting a QB other than its primary starter plays 75 Elo points (about 3 points on the spread) weaker. The penalty applies when ratings are trained, so a backup's results don't drag down the team's underlying rating, and when games are forecast. The value was chosen on 2016–2020 and checked once on 2021–2025, where it improved next-week log loss from .6512 to .6448 ([validation](validation/claude_review/SECOND_OPINION.md)).
+
+A team's primary QB is whoever started its first game of the season, unless [qb_starters.csv](qb_starters.csv) says otherwise. For an unplayed game the projected starter is, in order: `expected_starter` from that file, the starter nflverse lists for the game (live snapshots only), then the team's most recent starter. Historical `--preweek` replays skip the nflverse listing to avoid hindsight. The guide, `run.json` and the dashboard list every team projected to start a non-primary QB.
+
+Update `qb_starters.csv` when a team changes its starter for good (a trade, a benching, a fill-in who becomes the starter). Add a row with the season, team, first week of the change and the new primary QB's name exactly as nflverse spells it. Use `expected_starter` to force a projected starter that nflverse hasn't listed yet, such as a QB ruled out midweek. A misspelled primary QB fails the run. Pass `--qb-penalty 0` to `simulator.py` or `dashboard.py` to reproduce model 1.0.0. A future game has a 0.3% tie rate and Elo supplies the win split among the remaining 99.7%. League-wide outcomes are independent conditional on the current ratings.
 
 The seeding engine applies the division and wild-card procedures through strength of schedule. It uses a repeatable random ordering on unresolved ties. Tiebreakers based on points and touchdowns, injuries, and in-game probabilities are future work. The backtest validates historical seeding. Elo calibration and exact clinching are separate work. [Official NFL tiebreaking rules](https://www.nfl.com/standings/tie-breaking-procedures)
 

@@ -9,7 +9,8 @@ from dashboard import parse_counts
 from schedule import TEAMS, digest, load_schedule, timestamp, verify_week
 from simulator import ENGINE, backtest, check_seeds, final_result, interval_halfwidth
 from simulator import collect, engine_request, prepare, preweek, rating_probability, read_snapshot
-from simulator import run_engine
+from simulator import check_qb_changes, load_qb_changes, run_engine
+import math
 
 
 def fixture(week=14, away_score="", home_score=""):
@@ -25,6 +26,80 @@ def card(state, name, week=14):
         source["gameState"] = state
     return (f'<a data-analytics="{json.dumps(source).replace(chr(34), "&quot;")}" '
             f'href="/games/giants-at-seahawks-2026-reg-{week}">link</a>')
+
+
+def qb_game(week, away, home, away_qb, home_qb, score=None):
+    dates = {1: "2026-09-13", 2: "2026-09-20", 3: "2026-09-27"}
+    away_score, home_score = score or ("", "")
+    return {"game_id": f"2026_{week:02d}_{away}_{home}", "week": week, "away_team": away,
+            "home_team": home, "away_score": away_score, "home_score": home_score,
+            "location": "Home", "gameday": dates[week], "gametime": "13:00",
+            "away_qb_name": away_qb, "home_qb_name": home_qb}
+
+
+def qb_league(future_home_qb="B"):
+    return {2026: [qb_game(1, "NYG", "SEA", "N", "A", ("10", "20")),
+                   qb_game(2, "SEA", "DAL", "B", "D", ("17", "24")),
+                   qb_game(3, "PHI", "SEA", "P", future_home_qb)]}
+
+
+def elo_gap(p):
+    return 400 * math.log10(p / (1 - p))
+
+
+class QuarterbackTests(unittest.TestCase):
+    def states(self, league):
+        return {g["game_id"]: {"scores": None if g["week"] == 3 else
+                               (int(g["away_score"]), int(g["home_score"]))} for g in league[2026]}
+
+    def test_backup_starter_costs_the_penalty(self):
+        report = {}
+        backup = qb_league("B")
+        primary = qb_league("A")
+        p_backup = prepare(backup, 2026, self.states(backup), 75, {}, report=report)[2]
+        p_primary = prepare(primary, 2026, self.states(primary), 75, {})[2]
+        self.assertAlmostEqual(elo_gap(p_primary) - elo_gap(p_backup), 75, places=9)
+        self.assertEqual(report["SEA"], {"week": 3, "expected_starter": "B", "primary": "A", "backup": True})
+        self.assertFalse(report["PHI"]["backup"])
+
+    def test_zero_penalty_ignores_quarterbacks(self):
+        odds = [prepare(qb_league(qb), 2026, self.states(qb_league(qb)), 0, {}) for qb in ("A", "B", "")]
+        self.assertEqual(odds[0], odds[1])
+        self.assertEqual(odds[0], odds[2])
+
+    def test_primary_change_and_forced_starter(self):
+        league = qb_league("B")
+        states = self.states(league)
+        report = {}
+        changed = prepare(league, 2026, states, 75, {(2026, "SEA"): [(2, "B", "")]}, report=report)
+        self.assertFalse(report["SEA"]["backup"])
+        self.assertEqual(changed, prepare(league, 2026, states, 0, {}))
+        report = {}
+        prepare(qb_league("A"), 2026, states, 75, {(2026, "SEA"): [(3, "A", "B")]}, report=report)
+        self.assertEqual(report["SEA"]["expected_starter"], "B")
+        self.assertTrue(report["SEA"]["backup"])
+
+    def test_preweek_replay_ignores_listed_future_starters(self):
+        listed = [prepare(qb_league(qb), 2026, preweek(qb_league(qb)[2026], 3)[1], 75, {},
+                          listed_starters=False)[2] for qb in ("A", "Z")]
+        self.assertEqual(listed[0], listed[1])
+        live = [prepare(qb_league(qb), 2026, self.states(qb_league(qb)), 75, {})[2] for qb in ("A", "Z")]
+        self.assertNotEqual(live[0], live[1])
+
+    def test_qb_file_validation(self):
+        header = "season,team,from_week,primary_qb,expected_starter,note\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "qb.csv"
+            for body, message in [("season,team\n", "columns"),
+                                  (header + "2026,XYZ,3,A,,\n", "Invalid QB"),
+                                  (header + "2026,SEA,3,A,,\n2026,SEA,3,B,,\n", "Duplicate")]:
+                path.write_text(body)
+                with self.assertRaisesRegex(ValueError, message):
+                    load_qb_changes(path)
+            path.write_text(header + "2026,SEA,2,B,,x\n2026,SEA,1,A,,y\n")
+            self.assertEqual(load_qb_changes(path), {(2026, "SEA"): [(1, "A", ""), (2, "B", "")]})
+        with self.assertRaisesRegex(ValueError, "never appears"):
+            check_qb_changes({(2026, "SEA"): [(1, "Typo", "")]}, qb_league())
 
 
 class SimulatorTests(unittest.TestCase):

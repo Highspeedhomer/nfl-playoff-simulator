@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 from schedule import TEAMS, load_schedule
-from simulator import ENGINE, MIN_ROOTING_GAP_PP, OUTCOMES, VERSION
+from simulator import ENGINE, MIN_ROOTING_GAP_PP, OUTCOMES, QB_PENALTY, VERSION
 from simulator import engine_request, final_result, make_guide, marginals, prepare, read_snapshot
 
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
@@ -103,17 +103,20 @@ def write_dashboard(path, data):
     path.write_text(template.replace(marker, payload), encoding="utf-8")
 
 
-def build_dashboard(season, schedule_csv, snapshot, engine, trials, seed):
+def build_dashboard(season, schedule_csv, snapshot, engine, trials, seed, qb_penalty=QB_PENALTY):
     league = load_schedule(schedule_csv, range(season - 5, season + 1))
     games = league[season]
     cutoff, states, _ = read_snapshot(snapshot, schedule_csv, games, season)
-    probabilities = prepare(league, season, states)
+    quarterbacks = {}
+    probabilities = prepare(league, season, states, qb_penalty, report=quarterbacks)
     guide = [i for i, game in enumerate(games) if states[game["game_id"]]["status"] != "final"]
     request = engine_request(games, states, probabilities, -1, guide, trials, seed)
     output = subprocess.run([str(engine.resolve())], input=request,
                             stdout=subprocess.PIPE, check=True).stdout
-    return generate_data(season, cutoff, games, states, probabilities,
+    data = generate_data(season, cutoff, games, states, probabilities,
                          guide, output, trials, seed)
+    data.update(qb_penalty=qb_penalty, quarterbacks=quarterbacks)
+    return data
 
 
 def main():
@@ -125,13 +128,14 @@ def main():
     parser.add_argument("--engine", type=Path, default=ENGINE)
     parser.add_argument("--sims", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--qb-penalty", type=float, default=QB_PENALTY)
     args = parser.parse_args()
-    if not 1 <= args.sims <= 2**31 - 1 or not 0 <= args.seed < 2**64:
-        parser.error("Use a positive int32 trial count and a uint64 seed")
+    if not 1 <= args.sims <= 2**31 - 1 or not 0 <= args.seed < 2**64 or args.qb_penalty < 0:
+        parser.error("Use a positive int32 trial count, a uint64 seed and a nonnegative QB penalty")
     if not args.engine.is_file():
         parser.error("Build the seeding engine first. See README.md.")
     data = build_dashboard(args.season, args.schedule_csv, args.snapshot,
-                           args.engine, args.sims, args.seed)
+                           args.engine, args.sims, args.seed, args.qb_penalty)
     write_dashboard(args.out, data)
     print(f"Wrote {args.out} ({len(data['teams'])} teams, {len(data['games'])} games, "
           f"{args.sims:,} trials, cutoff {data['cutoff']})")

@@ -1,5 +1,14 @@
 # Project status
 
+## December 15, 2026 · Model 1.1.0: starting-QB adjustment
+
+- Projections now account for who is starting at QB. A team starting a non-primary QB plays 75 Elo points weaker, in both rating updates and forecasts. Primary QBs default to each team's Week 1 starter, with permanent changes kept in `qb_starters.csv` (2026: ATL Penix, NYG McCarthy from Week 7, MIN Cousins from Week 10, LV Mendoza from Week 10). The ATL row matters because Rush and Tagovailoa started Weeks 1–2 before Penix started ten straight.
+- Evidence: the penalty was chosen on 2016–2020 and scored on 2021–2025. Next-week log loss improved from .6512 to .6448 and Brier from .2290 to .2260, using last-known starters only, with no hindsight. The production `prepare()` reproduces those numbers exactly. Details in [the second-opinion review](validation/claude_review/SECOND_OPINION.md).
+- On the December 14 post-Sunday capture (207 finals, seed 2026, 100,000 trials), Seattle moves from 60.53% to **63.89%**. Seattle at Philadelphia goes from 55.2% to 65.4% because PHI is projected to start Joe Milton III. `--qb-penalty 0` still reproduces 60.53% exactly. The Giants rise from 61.4% to 67.1% because McCarthy is now treated as their primary QB, not a backup.
+- Ten teams are currently projected to start a non-primary QB: ARI, ATL, BAL, CLE, IND, MIA, NE, NO, PHI, PIT. CLE (Sanders), IND (Richardson) and ARI (Slovis) are unconfirmed and should be checked against injury reports before relying on them.
+- 17 Python tests (5 new QB tests, including a leakage check), the 70-of-70 seeding backtest, and both native test suites pass. The workflow now republishes when `qb_starters.csv` changes. The Codex and Claude validation scripts pin `qb_penalty=0` so their published 1.0.0 figures still reproduce.
+- Not yet published. The hosted dashboard picks this up on the next push to `main` or the Tuesday refresh.
+
 ## Shareable rooting guides
 
 - Added **Share** to copy a public dashboard link carrying only the selected team and week. The receiver opens the same selection if that week still has unsettled games. A completed week opens the earliest available week with an explanatory notice.
@@ -52,3 +61,8 @@ Setup and validation commands are in [README.md](README.md). A separate 50-trial
 - The game-result model applies tiebreaks through strength of schedule. Point and touchdown rules require additional inputs and validation. Seeded fallback prevents exact clinching claims.
 - A captured cutoff preserves the game states observed during the short fetch window. For past midweek cutoffs, an archived capture is required. Historical pre-week reconstruction uses the schedule supplied and cannot recover earlier flex decisions or reconstruct pre-cancellation 2022 scenarios.
 - Next is the rolling 2021–2025 Brier score, log loss, and reliability evaluation against a simple baseline. Compare results from a fresh capture after the remaining official Week 14 finals arrive.
+
+## December 14, 2026 model validation
+
+- Reproduced the archived Seattle estimate of 55.00% and ran an independently verified capture with all 14 Sunday-or-earlier Week 14 games final. Seattle reached 60.53% in that capture. Adding Buffalo's final to the archived schedule gave 60.52%, and substituting the four earlier PFN Seattle matchup odds gave 67.54%. [Validation report](MODEL_VALIDATION.md)
+- Validated all 70 historical playoff seeds for 2021–2025 and added tiebreaker fixtures under the validation directory. The pre-week forecast backtest showed stronger game scores for faster and margin-weighted Elo and weaker playoff scores for both. The review driver, provenance, calibration data and reproduction commands accompany the report. Production code and published outputs were left in place. [Source and results](validation/)

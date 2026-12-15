@@ -383,7 +383,7 @@ if (selectedWeek && requestedWeek >= 1 && requestedWeek <= 18 &&
 }
 el("snapshot").textContent = `Snapshot · ${pacific.format(snapshot)}`;
 el("snapshot").title = snapshot.toISOString();
-el("methods").textContent = `${number.format(data.trials)} paired trials per game outcome. A rooting pick requires the approximate 95% lower bound on the playoff gap to reach ${data.rooting_threshold.toFixed(2)} percentage points. Model ${data.model} · seed ${data.seed}.`;
+el("methods").textContent = `${number.format(data.trials)} paired trials per game outcome. A rooting pick requires the approximate 95% lower bound on the playoff gap to reach ${data.rooting_threshold.toFixed(2)} percentage points.${data.qb_penalty ? ` Teams projected to start a backup QB play ${data.qb_penalty} Elo points weaker${(() => { const b = Object.entries(data.quarterbacks || {}).filter(([, q]) => q.backup).map(([t, q]) => `${t} (${q.expected_starter})`); return b.length ? `: ${b.join(', ')}` : ''; })()}.` : ''} Model ${data.model} · seed ${data.seed}.`;
 el("team").addEventListener("change", () => {
   resetShare();
   renderSummary(el("team").value, data.teams[el("team").value]);

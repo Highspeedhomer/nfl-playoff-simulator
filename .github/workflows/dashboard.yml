@@ -11,6 +11,7 @@ on:
       - '.github/workflows/dashboard.yml'
       - 'dashboard.py'
       - 'dashboard_template.html'
+      - 'qb_starters.csv'
       - 'refresh_dashboard.py'
       - 'schedule.py'
       - 'seeding.cpp'

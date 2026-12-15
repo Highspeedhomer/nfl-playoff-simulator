@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from dashboard import build_dashboard, write_dashboard
 from schedule import PT, capture, digest, timestamp, utc_now, write_json
-from simulator import ENGINE
+from simulator import ENGINE, QB_FILE
 
 ROOT = Path(__file__).resolve().parent
 TRIALS = 100_000
@@ -82,6 +82,8 @@ def refresh(root, season, now):
                 "engine_sha256": digest(ENGINE),
                 "confirmed_finals": len(finals),
                 "model": data["model"],
+                "qb_penalty": data["qb_penalty"],
+                "qb_file_sha256": digest(QB_FILE) if QB_FILE.exists() else None,
                 "remaining_games": len(data["games"]),
                 "season": season,
                 "snapshot": str(snapshot.relative_to(root)),
