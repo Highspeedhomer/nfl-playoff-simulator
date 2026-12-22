@@ -1,5 +1,10 @@
 # Project status
 
+## December 21, 2026 · Collapsible game picker
+
+- The grid starts closed. Show game picks and Hide game picks preserve the current selections, count and summary odds until reload.
+- Repeated the combined-picks test command below. All 18 tests passed. Headless Chrome verified keyboard opening, desktop and mobile toggling, retained results and resetting the count. Check the deployed toggle after GitHub Pages updates.
+
 ## December 21, 2026 · Combined game picks
 
 - Added an offline conference grid and embedded simulation worker. Picks cover every unsettled game and stay in memory across team changes. The weekly guide and shared links remain snapshot-based.

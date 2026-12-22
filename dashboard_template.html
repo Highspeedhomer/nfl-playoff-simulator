@@ -132,7 +132,11 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
   .control-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; width: 100%; }
   .outcome-value { font-size: .88rem; }
 }
-#picker { padding-bottom: 0; }
+#picker { padding-block: 20px 0; }
+#picker-toggle { display: flex; align-items: center; gap: 10px; }
+#picker-toggle::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+#picker-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+#picker-panel { margin-top: 16px; }
 #pick-status { margin: 14px 0 8px; color: var(--secondary); font-size: .87rem; font-weight: 650; }
 #picker button:disabled { opacity: .45; cursor: default; }
 .grid-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: white; max-height: 75vh; }
@@ -182,19 +186,24 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
     </div>
   </section>
   <section class="wrap content" id="picker" aria-labelledby="picker-title">
-    <div class="week-toolbar">
-      <div><h2 id="picker-title">Pick game results</h2>
-      <p class="confirmed">Click a matchup to cycle through win, loss, tie and clear for that row’s team. Unpicked games are simulated.</p></div>
-      <div class="week-buttons">
-        <button id="afc">AFC</button><button id="nfc">NFC</button>
-        <button id="undo">Undo</button><button id="clear">Clear picks</button>
+    <div class="week-buttons">
+      <button type="button" id="picker-toggle" aria-expanded="false" aria-controls="picker-panel">Show game picks</button>
+    </div>
+    <div id="picker-panel" hidden>
+      <div class="week-toolbar">
+        <div><h2 id="picker-title">Pick game results</h2>
+        <p class="confirmed">Click a matchup to cycle through win, loss, tie and clear for that row’s team. Unpicked games are simulated.</p></div>
+        <div class="week-buttons">
+          <button id="afc">AFC</button><button id="nfc">NFC</button>
+          <button id="undo">Undo</button><button id="clear">Clear picks</button>
+        </div>
       </div>
+      <p id="pick-status" role="status"></p>
+      <div class="grid-scroll" tabindex="0" role="region" aria-label="Scenario standings and weekly matchups">
+        <table id="standings"></table>
+      </div>
+      <p class="footnote">Changes are percentage points versus the same simulated seasons without picks. Bars show pregame win chances. @ means away. Estimates can vary with sampling, and unresolved tiebreakers use a random draw. Even 0% and 100% are estimates.</p>
     </div>
-    <p id="pick-status" role="status"></p>
-    <div class="grid-scroll" tabindex="0" role="region" aria-label="Scenario standings and weekly matchups">
-      <table id="standings"></table>
-    </div>
-    <p class="footnote">Changes are percentage points versus the same simulated seasons without picks. Bars show pregame win chances. @ means away. Estimates can vary with sampling, and unresolved tiebreakers use a random draw. Even 0% and 100% are estimates.</p>
   </section>
   <section class="wrap content" aria-labelledby="week-heading">
     <p id="guide-label" class="confirmed"></p>
@@ -463,7 +472,20 @@ function matchup(team, week) {
   return button;
 }
 
+function updatePickerToggle() {
+  const collapsed = el("picker-panel").hidden;
+  const toggle = el("picker-toggle");
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  const count = picks.size ? ` · ${picks.size} ${picks.size === 1 ? "pick" : "picks"}` : "";
+  toggle.textContent = (collapsed ? "Show game picks" : "Hide game picks") + count;
+}
+el("picker-toggle").onclick = () => {
+  el("picker-panel").hidden = !el("picker-panel").hidden;
+  updatePickerToggle();
+};
+
 function renderPicker() {
+  updatePickerToggle();
   el("picker").hidden = !weeks.length;
   const team = el("team").value;
   const profile = data.teams[team];
