@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/dashboard.yml'
       - 'dashboard.py'
+      - 'scenario.js'
       - 'dashboard_template.html'
       - 'qb_starters.csv'
       - 'refresh_dashboard.py'

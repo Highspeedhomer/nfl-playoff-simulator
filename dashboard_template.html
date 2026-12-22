@@ -132,6 +132,29 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
   .control-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; width: 100%; }
   .outcome-value { font-size: .88rem; }
 }
+#picker { padding-bottom: 0; }
+#pick-status { margin: 14px 0 8px; color: var(--secondary); font-size: .87rem; font-weight: 650; }
+#picker button:disabled { opacity: .45; cursor: default; }
+.grid-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: white; max-height: 75vh; }
+#standings { border-collapse: separate; border-spacing: 0; width: 100%; text-align: center; font-size: .83rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#standings th, #standings td { padding: 4px 7px; border-bottom: 1px solid #edede9; }
+#standings thead th { position: sticky; top: 0; z-index: 2; background: #efeee9; padding-block: 11px; }
+#standings th:first-child { position: sticky; left: 0; background: #faf9f6; text-align: left; z-index: 1; }
+#standings thead th:first-child { z-index: 3; }
+#standings tbody + tbody tr:first-child > * { border-top: 2px solid #a5a69e; }
+#standings small { color: var(--muted); font-weight: 450; margin-left: 6px; font-size: .77rem; }
+#standings .selected { box-shadow: inset 4px 0 #286754; background: #e1f1e7; }
+#standings button { padding: 5px 8px; min-width: 76px; width: 100%; border: 1px solid #c8cdc9; border-radius: 5px; color: var(--text); font-weight: 600; cursor: pointer; background: linear-gradient(#647b75,#647b75) bottom left / var(--chance) 3px no-repeat #fafbf9; }
+#standings button:hover { border-color: var(--accent); }
+#standings button.win { background: #daefe2; color: #19573e; border-color: #74a891; }
+#standings button.loss { background: #fbe3df; color: #913128; border-color: #d89b93; }
+#standings button.tie { background: #fff1cb; color: #775415; border-color: #d3b970; }
+.up { color: #186444; }
+.down { color: var(--negative); }
+@media(max-width: 650px) {
+  #standings th, #standings td { padding-inline: 4px; font-size: .76rem; }
+  #standings small { display: block; margin: 0; font-size: .69rem; }
+}
 </style>
 </head>
 <body>
@@ -152,13 +175,29 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
         <div class="select-field"><label for="team">Your team</label><select id="team"></select></div>
       </div>
       <div class="summary" aria-label="Team projections">
-        <div class="summary-card"><p class="summary-title">Playoff odds</p><strong class="summary-value featured-value" id="playoff-odds">—</strong><p class="confirmed">Model projection</p></div>
+        <div class="summary-card"><p class="summary-title">Playoff odds</p><strong class="summary-value featured-value" id="playoff-odds">—</strong><p class="confirmed" id="summary-label">Model projection</p></div>
         <div class="summary-card"><p class="summary-title">Division odds</p><strong class="summary-value" id="division-odds">—</strong><p class="confirmed" id="record"></p></div>
         <div class="summary-card seed-card"><h2 class="summary-title">Playoff seed probabilities</h2><div class="seed-chart" id="seeds"></div></div>
       </div>
     </div>
   </section>
+  <section class="wrap content" id="picker" aria-labelledby="picker-title">
+    <div class="week-toolbar">
+      <div><h2 id="picker-title">Pick game results</h2>
+      <p class="confirmed">Click a matchup to cycle through win, loss, tie and clear for that row’s team. Unpicked games are simulated.</p></div>
+      <div class="week-buttons">
+        <button id="afc">AFC</button><button id="nfc">NFC</button>
+        <button id="undo">Undo</button><button id="clear">Clear picks</button>
+      </div>
+    </div>
+    <p id="pick-status" role="status"></p>
+    <div class="grid-scroll" tabindex="0" role="region" aria-label="Scenario standings and weekly matchups">
+      <table id="standings"></table>
+    </div>
+    <p class="footnote">Changes are percentage points versus the same simulated seasons without picks. Bars show pregame win chances. @ means away. Estimates can vary with sampling, and unresolved tiebreakers use a random draw. Even 0% and 100% are estimates.</p>
+  </section>
   <section class="wrap content" aria-labelledby="week-heading">
+    <p id="guide-label" class="confirmed"></p>
     <div class="week-toolbar">
       <div id="week-buttons" class="week-buttons" role="group" aria-label="Game week"></div>
       <div class="control-group">
@@ -185,6 +224,7 @@ summary { cursor: pointer; font-weight: 680; color: var(--text); width: fit-cont
   <p>Scheduled times are Pacific. Games in progress at the snapshot use pregame Elo odds. <a id="source" href="https://www.nfl.com/schedules/">NFL schedule and scores</a></p>
 </details></div></footer>
 <noscript><p class="wrap">Enable JavaScript to choose a team and view its projections.</p></noscript>
+<script id="scenario-engine" type="text/plain"><!-- SCENARIO_ENGINE --></script>
 <script id="dashboard-data" type="application/json"><!-- DASHBOARD_DATA --></script>
 <script>
 "use strict";
@@ -384,15 +424,151 @@ if (selectedWeek && requestedWeek >= 1 && requestedWeek <= 18 &&
 el("snapshot").textContent = `Snapshot · ${pacific.format(snapshot)}`;
 el("snapshot").title = snapshot.toISOString();
 el("methods").textContent = `${number.format(data.trials)} paired trials per game outcome. A rooting pick requires the approximate 95% lower bound on the playoff gap to reach ${data.rooting_threshold.toFixed(2)} percentage points.${data.qb_penalty ? ` Teams projected to start a backup QB play ${data.qb_penalty} Elo points weaker${(() => { const b = Object.entries(data.quarterbacks || {}).filter(([, q]) => q.backup).map(([t, q]) => `${t} (${q.expected_starter})`); return b.length ? `: ${b.join(', ')}` : ''; })()}.` : ''} Model ${data.model} · seed ${data.seed}.`;
+const model = data.scenario;
+const picks = new Map(), undoStack = [];
+const scenarioTrials = 20000;
+let conference = el("team").value && model.clubs.indexOf(el("team").value) < 16 ? "AFC" : "NFC";
+let baseline, projected, worker, failed = false;
+const workerURL = URL.createObjectURL(new Blob([el("scenario-engine").textContent], {type: "text/javascript"}));
+const scheduleByTeam = new Map(model.clubs.map(team => [team, new Map()]));
+for (const game of model.schedule) {
+  for (const index of [game.home, game.away]) scheduleByTeam.get(model.clubs[index]).set(game.week, game);
+}
+
+function pickGame(id, side) {
+  undoStack.push(new Map(picks));
+  const result = picks.get(id);
+  if (result === 0) picks.delete(id);
+  else picks.set(id, result === undefined ? side : result === side ? -side : 0);
+  updatePicks();
+}
+
+function matchup(team, week) {
+  const game = scheduleByTeam.get(team).get(week);
+  if (!game) return node("span", "Bye");
+  const {id, home, away, scores, probability} = game;
+  const side = model.clubs[home] === team ? 1 : -1;
+  const opponent = model.clubs[side === 1 ? away : home];
+  const label = (side === 1 ? "" : "@ ") + badge(opponent);
+  const outcome = scores ? Math.sign(scores[1] - scores[0]) * side : picks.get(id) * side;
+  const result = outcome === 1 ? "W" : outcome === -1 ? "L" : outcome === 0 ? "T" : "";
+  if (scores) return node("span", result + " " + label + " " + (side === 1 ? [...scores].reverse() : scores).join("–"));
+  const button = node("button", (result ? result + " · " : "") + label, {W:"win", L:"loss", T:"tie"}[result]);
+  const chance = .997 * (side === 1 ? probability : 1 - probability);
+  button.style.setProperty("--chance", pct(chance).replace("<", ""));
+  button.title = team + " vs " + opponent + " · Week " + week + " · " + pct(chance) + " to win";
+  button.setAttribute("aria-label", button.title + " · " + (result || "Unpicked"));
+  button.dataset.focus = team + week;
+  button.onclick = () => pickGame(id, side);
+  return button;
+}
+
+function renderPicker() {
+  el("picker").hidden = !weeks.length;
+  const team = el("team").value;
+  const profile = data.teams[team];
+  const active = picks.size > 0;
+  const pending = active && !projected;
+  renderSummary(team, {...profile, odds: projected?.[team] || profile.odds});
+  el("summary-label").textContent = projected ? "With your picks" : "Snapshot projection";
+  el("guide-label").textContent = active ? "Weekly guide and Share use the original snapshot without your picks." : "";
+  el("undo").disabled = !undoStack.length;
+  el("clear").disabled = !active;
+  for (const name of ["AFC", "NFC"]) el(name.toLowerCase()).setAttribute("aria-pressed", name === conference);
+  el("pick-status").textContent = picks.size + (picks.size === 1 ? " pick · " : " picks · ") +
+    (failed ? "Simulation failed. Showing snapshot odds." : pending ? "Simulating your picks… Showing snapshot odds." :
+    number.format(projected ? scenarioTrials : data.trials) + " seasons · " + (active ? "With your picks" : "Snapshot odds"));
+  const table = el("standings");
+  const focus = document.activeElement.dataset.focus;
+  table.replaceChildren();
+  const header = table.createTHead().insertRow();
+  for (const label of ["Team", "Playoffs", "Change", "Division", "No. 1", ...weeks.map(w => "Wk " + w)]) {
+    header.append(node("th", label));
+  }
+  for (const [name, members] of Object.entries(divisionTeams)) {
+    if (!name.startsWith(conference)) continue;
+    const body = table.createTBody();
+    for (const club of members.split(" ")) {
+      const row = body.insertRow();
+      const record = [...data.teams[club].record];
+      for (const game of scheduleByTeam.get(club).values()) {
+        if (!picks.has(game.id)) continue;
+        const outcome = picks.get(game.id) * (model.clubs[game.home] === club ? 1 : -1);
+        record[outcome === 1 ? 0 : outcome === -1 ? 1 : 2]++;
+      }
+      const title = node("th", badge(club), club === team ? "selected" : "");
+      title.scope = "row";
+      title.title = name + " · Confirmed games and picks";
+      title.append(node("small", record.join("–")));
+      row.append(title);
+      const odds = projected?.[club] || data.teams[club].odds;
+      for (const key of ["playoff", "division", "seed_1"]) {
+        const cell = row.insertCell();
+        cell.textContent = pct(odds[key]);
+        cell.style.background = 'rgba(47, 131, 174, ' + odds[key] * .32 + ')';
+        if (key === "playoff") {
+          const change = row.insertCell();
+          const delta = projected ? (odds.playoff - baseline[club].playoff) * 100 : 0;
+          change.textContent = !projected ? "—" : (delta >= .05 ? "+" : "") + (Math.abs(delta) < .05 ? "0.0" : delta.toFixed(1)) + " pp";
+          change.className = delta >= .05 ? "up" : delta <= -.05 ? "down" : "";
+        }
+      }
+      for (const week of weeks) row.insertCell().append(matchup(club, week));
+    }
+  }
+  if (focus) table.querySelector('[data-focus="' + focus + '"]')?.focus({preventScroll:true});
+}
+
+function updatePicks() {
+  worker?.terminate();
+  projected = null;
+  failed = false;
+  renderPicker();
+  if (!picks.size) return;
+  const run = worker = new Worker(workerURL);
+  const request = selections => run.postMessage({model, trials: scenarioTrials, picks: selections});
+  run.onerror = () => {
+    if (run !== worker) return;
+    failed = true;
+    renderPicker();
+  };
+  run.onmessage = event => {
+    if (run !== worker || !picks.size) return;
+    if (!baseline) {
+      baseline = event.data;
+      request(Object.fromEntries(picks));
+    } else {
+      projected = event.data;
+      run.terminate();
+      renderPicker();
+    }
+  };
+  request(baseline ? Object.fromEntries(picks) : {});
+}
+for (const name of ["AFC", "NFC"]) el(name.toLowerCase()).onclick = () => {
+  conference = name;
+  renderPicker();
+};
+el("undo").onclick = () => {
+  picks.clear();
+  for (const [id, result] of undoStack.pop()) picks.set(id, result);
+  updatePicks();
+};
+el("clear").onclick = () => {
+  undoStack.push(new Map(picks));
+  picks.clear();
+  updatePicks();
+};
+renderPicker();
 el("team").addEventListener("change", () => {
   resetShare();
-  renderSummary(el("team").value, data.teams[el("team").value]);
+  conference = model.clubs.indexOf(el("team").value) < 16 ? "AFC" : "NFC";
+  renderPicker();
   renderWeek();
 });
 el("share").addEventListener("click", shareGuide);
 el("metric").addEventListener("change", renderWeek);
 el("filter").addEventListener("change", renderWeek);
-renderSummary(el("team").value, data.teams[el("team").value]);
 renderWeek();
 </script>
 </body>

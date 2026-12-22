@@ -40,6 +40,10 @@ open outputs/playoff_dashboard.html
 
 The dashboard opens directly in a browser and works offline. Select any of the 32 teams and any week with unsettled games in the snapshot. It shows baseline playoff, division, and seed odds, plus each game's rooting pick and the selected team's playoff or division odds after an away win, tie, or home win. Game odds are modeled at the displayed cutoff. Capture a fresh snapshot and rerun the command to update them.
 
+Under **Pick game results**, click a matchup for a win by the row team, then a loss, a tie, or a reset. Results follow both teams across conferences. Records include confirmed results and picks. Undo reverses the last edit, including Clear picks. The selected team's summary and the conference grid update together. Weekly rooting cards and shared links retain the original snapshot. Picks last until reload.
+
+The embedded worker runs 20,000 seasons using the snapshot probabilities and the seeding rules in `scenario.js`. The playoff change column compares against a matching 20,000-season run without picks, so it can differ slightly from subtracting the original dashboard projection. The browser and native engines use independent random streams. Keep the browser rules aligned with `seeding.cpp` and run the historical tests with Node.js installed when changing them.
+
 ## Hosted dashboard
 
 The [GitHub Pages dashboard](https://highspeedhomer.github.io/nfl-playoff-simulator/) updates Tuesdays at 8:07 a.m. Pacific on GitHub-hosted runners. It also rebuilds when the dashboard or simulation code changes on `main`. Run **Publish playoff dashboard** from the repository’s Actions tab for an on-demand update. Choose a team and week and select **Share** to copy a direct link. Completed weeks fall back to the first week with unsettled games.

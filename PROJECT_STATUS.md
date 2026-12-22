@@ -1,5 +1,12 @@
 # Project status
 
+## December 21, 2026 · Combined game picks
+
+- Added an offline conference grid and embedded simulation worker. Picks cover every unsettled game and stay in memory across team changes. The weekly guide and shared links remain snapshot-based.
+- Built `outputs/playoff_scenarios.html` using the README dashboard command with `snapshot=data/raw/dashboard/2026/20261221T215053418921Z` and the alternate output path. The capture has 223 finals and 49 unsettled games.
+- Ran `NFL_TEST_SCHEDULE="$snapshot/games.csv" .venv/bin/python -m unittest discover -s tests` with Node installed. All 18 tests passed, including browser engine parity for 70 historical seeds. Headless Chrome checked both teams, win/loss/tie/reset, cross-conference picks, undo, clear and mobile overflow.
+- The browser uses 20,000 paired trials and random fallback after strength of schedule. Its odds can differ slightly from the native snapshot due to sampling. Check both engines whenever changing tiebreakers. Refresh the capture before using these numbers for later games.
+
 ## December 15, 2026 · Model 1.1.0: starting-QB adjustment
 
 - Projections now account for who is starting at QB. A team starting a non-primary QB plays 75 Elo points weaker, in both rating updates and forecasts. Primary QBs default to each team's Week 1 starter, with permanent changes kept in `qb_starters.csv` (2026: ATL Penix, NYG McCarthy from Week 7, MIN Cousins from Week 10, LV Mendoza from Week 10). The ATL row matters because Rush and Tagovailoa started Weeks 1–2 before Penix started ten straight.

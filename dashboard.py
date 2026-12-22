@@ -90,11 +90,17 @@ def generate_data(season, cutoff, games, states, probabilities, guide, output, t
                        "impacts": impacts}
     return {"season": season, "cutoff": cutoff.isoformat(), "trials": trials, "seed": seed,
             "model": VERSION, "rooting_threshold": MIN_ROOTING_GAP_PP,
+            "scenario": {"clubs": TEAMS, "seed": seed & 0xffffffff, "schedule": [
+                {"id": g["game_id"], "week": int(g["week"]), "home": TEAMS.index(g["home_team"]),
+                 "away": TEAMS.index(g["away_team"]), "scores": states[g["game_id"]]["scores"],
+                 "probability": probability} for g, probability in zip(games, probabilities)
+            ]},
             "fallback": fallback, "teams": teams, "games": matchups}
 
 
 def write_dashboard(path, data):
     template = TEMPLATE.read_text(encoding="utf-8")
+    template = template.replace("<!-- SCENARIO_ENGINE -->", TEMPLATE.with_name("scenario.js").read_text())
     marker = "<!-- DASHBOARD_DATA -->"
     if template.count(marker) != 1:
         raise RuntimeError("Dashboard template must contain one data marker")
